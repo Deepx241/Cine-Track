@@ -1,14 +1,26 @@
-import logo from './logo.svg';
-import './App.css';
-import Login from './pages/login';
+import React, { Component } from 'react';
+import { BrowserRouter, Switch, Route, Redirect } from 'react-router-dom';
 
-function App() {
-  return (
-    <div className="App">
-      <header className="Movie-flux">
-          <Login/>
-      </header>
-    </div>
-  );
+import Login from './pages/Login';
+import Signup from './pages/Signup';
+import Home from './pages/Home';
+
+export default class App extends Component {
+    render() {
+        return (
+            <BrowserRouter>
+                <Switch>
+
+                    <Route exact path="/Login" component={Login} />
+
+                    <Route exact path="/Signup" component={Signup} />
+
+                    <Route exact path="/Home" component={Home} />
+
+                    <Redirect exact from="/" to="/Login" />
+
+                </Switch>
+            </BrowserRouter>
+        );
+    }
 }
-export default App;
