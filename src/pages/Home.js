@@ -13,16 +13,29 @@ export default class Home extends Component {
       error: "",
       page: 1,
       totalResults: 0,
+
+      // Filters
+      year: "",
+      type: "movie",
+
+      // Watchlist
       watchlist: JSON.parse(localStorage.getItem("watchlist")) || [],
     };
   }
 
-  // Fetch movies from OMDb
-  getMovies = async (searchTerm, pageNumber = 1) => {
+  // Fetch movies from OMDb API
+  getMovies = async (
+    searchTerm,
+    pageNumber = 1,
+    selectedType = this.state.type,
+    selectedYear = this.state.year,
+  ) => {
     this.setState({ loading: true, error: "" });
 
     try {
-      const url = `https://www.omdbapi.com/?s=${encodeURIComponent(searchTerm)}&type=movie&page=${pageNumber}&apikey=${API_KEY}`;
+      const yearParam = selectedYear ? `&y=${selectedYear}` : "";
+
+      const url = `https://www.omdbapi.com/?s=${encodeURIComponent(searchTerm)}&type=${selectedType}${yearParam}&page=${pageNumber}&apikey=${API_KEY}`;
 
       const response = await fetch(url);
       const data = await response.json();
@@ -51,41 +64,64 @@ export default class Home extends Component {
     }
   };
 
-  // Fetch initial movies
+  // Load initial movies
   componentDidMount() {
     this.getMovies(this.state.search, 1);
   }
 
-  // Handle search input
+  // Search input handler
   handleSearch = (event) => {
     this.setState({ search: event.target.value });
   };
 
-  // Handle search form
+  // Year filter handler
+  handleYearChange = (event) => {
+    this.setState({ year: event.target.value });
+  };
+
+  // Type filter handler
+  handleTypeChange = (event) => {
+    this.setState({ type: event.target.value });
+  };
+
+  // Search and apply filters
   handleSubmit = (event) => {
     event.preventDefault();
 
-    if (this.state.search.trim() !== "") {
-      this.getMovies(this.state.search.trim(), 1);
+    const searchTerm = this.state.search.trim();
+
+    if (searchTerm !== "") {
+      this.getMovies(searchTerm, 1, this.state.type, this.state.year);
     }
   };
 
-  // Go to next page
+  // Next page
   handleNext = () => {
     const nextPage = this.state.page + 1;
-    this.getMovies(this.state.search, nextPage);
+
+    this.getMovies(
+      this.state.search,
+      nextPage,
+      this.state.type,
+      this.state.year,
+    );
   };
 
-  // Go to previous page
+  // Previous page
   handlePrevious = () => {
     const previousPage = this.state.page - 1;
 
     if (previousPage >= 1) {
-      this.getMovies(this.state.search, previousPage);
+      this.getMovies(
+        this.state.search,
+        previousPage,
+        this.state.type,
+        this.state.year,
+      );
     }
   };
 
-  // Add movie to Watchlist
+  // Add movie to watchlist
   addToWatchlist = (movie) => {
     const alreadyAdded = this.state.watchlist.some(
       (item) => item.imdbID === movie.imdbID,
@@ -106,33 +142,78 @@ export default class Home extends Component {
   };
 
   render() {
-    const { movies, loading, error, search, page, totalResults } = this.state;
+    const {
+      movies,
+      loading,
+      error,
+      search,
+      page,
+      totalResults,
+      year,
+      type,
+      watchlist,
+    } = this.state;
 
     const totalPages = Math.ceil(totalResults / 10);
 
     return (
       <div className="container mt-4">
+        {/* Header */}
         <div className="d-flex justify-content-between align-items-center mb-4">
           <h1>MovieFlux</h1>
 
           <Link to="/watchlist" className="btn btn-outline-primary">
-            My Watchlist ({this.state.watchlist.length})
+            My Watchlist ({watchlist.length})
           </Link>
         </div>
 
-        {/* Search bar */}
-        <form onSubmit={this.handleSubmit} className="d-flex mb-4">
-          <input
-            type="search"
-            className="form-control me-2"
-            placeholder="Search movies..."
-            value={search}
-            onChange={this.handleSearch}
-          />
+        {/* Search and Filters */}
+        <form onSubmit={this.handleSubmit} className="mb-4">
+          <div className="row g-2">
+            {/* Search input */}
+            <div className="col-md-5">
+              <input
+                type="search"
+                className="form-control"
+                placeholder="Search movies..."
+                value={search}
+                onChange={this.handleSearch}
+              />
+            </div>
 
-          <button className="btn btn-primary" type="submit">
-            Search
-          </button>
+            {/* Type filter */}
+            <div className="col-md-3">
+              <select
+                className="form-select"
+                value={type}
+                onChange={this.handleTypeChange}
+              >
+                <option value="movie">Movies</option>
+                <option value="series">Series</option>
+                <option value="episode">Episodes</option>
+              </select>
+            </div>
+
+            {/* Year filter */}
+            <div className="col-md-2">
+              <input
+                type="number"
+                className="form-control"
+                placeholder="Year"
+                min="1900"
+                max="2099"
+                value={year}
+                onChange={this.handleYearChange}
+              />
+            </div>
+
+            {/* Search button */}
+            <div className="col-md-2">
+              <button className="btn btn-primary w-100" type="submit">
+                Search
+              </button>
+            </div>
+          </div>
         </form>
 
         {/* Loading */}
@@ -141,7 +222,7 @@ export default class Home extends Component {
         {/* Error */}
         {error && <div className="alert alert-danger">{error}</div>}
 
-        {/* Movie cards */}
+        {/* Movie Cards */}
         <div className="row">
           {!loading &&
             movies.map((movie) => (
