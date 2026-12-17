@@ -63,11 +63,8 @@ class Login extends Component {
             });
             return;
         }
-
-        this.setState({
-            error: "",
-            success: "Login successful! (Demo only)"
-        });
+        //if i is succesffull dont stay at same page,go to home directly hwich is done by history.push() command
+        this.props.history.push("/home");   // Navigate to Home after validation
     };
 
     render() {

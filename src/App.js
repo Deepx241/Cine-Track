@@ -1,6 +1,6 @@
 import React, { Component } from 'react';
 import { BrowserRouter, Switch, Route, Redirect } from 'react-router-dom';
-
+import MovieDetails from './pages/MovieDetails';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
 import Home from './pages/Home';
@@ -16,7 +16,7 @@ export default class App extends Component {
                     <Route exact path="/Signup" component={Signup} />
 
                     <Route exact path="/Home" component={Home} />
-
+                    <Route exact path="/movie/:id" component={MovieDetails} />
                     <Redirect exact from="/" to="/Login" />
 
                 </Switch>
