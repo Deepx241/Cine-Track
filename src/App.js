@@ -4,7 +4,7 @@ import MovieDetails from './pages/MovieDetails';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
 import Home from './pages/Home';
-
+import Watchlist from './pages/Watchlist';
 export default class App extends Component {
     render() {
         return (
@@ -14,7 +14,7 @@ export default class App extends Component {
                     <Route exact path="/Login" component={Login} />
 
                     <Route exact path="/Signup" component={Signup} />
-
+                    <Route exact path="/watchlist" component={Watchlist} />
                     <Route exact path="/Home" component={Home} />
                     <Route exact path="/movie/:id" component={MovieDetails} />
                     <Redirect exact from="/" to="/Login" />

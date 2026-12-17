@@ -13,6 +13,7 @@ export default class Home extends Component {
       error: "",
       page: 1,
       totalResults: 0,
+      watchlist: JSON.parse(localStorage.getItem("watchlist")) || [],
     };
   }
 
@@ -84,6 +85,26 @@ export default class Home extends Component {
     }
   };
 
+  // Add movie to Watchlist
+  addToWatchlist = (movie) => {
+    const alreadyAdded = this.state.watchlist.some(
+      (item) => item.imdbID === movie.imdbID,
+    );
+
+    if (alreadyAdded) {
+      alert("Movie already in your watchlist!");
+      return;
+    }
+
+    const updatedWatchlist = [...this.state.watchlist, movie];
+
+    this.setState({ watchlist: updatedWatchlist }, () => {
+      localStorage.setItem("watchlist", JSON.stringify(this.state.watchlist));
+    });
+
+    alert("Movie added to watchlist!");
+  };
+
   render() {
     const { movies, loading, error, search, page, totalResults } = this.state;
 
@@ -91,7 +112,13 @@ export default class Home extends Component {
 
     return (
       <div className="container mt-4">
-        <h1 className="mb-4">MovieFlux</h1>
+        <div className="d-flex justify-content-between align-items-center mb-4">
+          <h1>MovieFlux</h1>
+
+          <Link to="/watchlist" className="btn btn-outline-primary">
+            My Watchlist ({this.state.watchlist.length})
+          </Link>
+        </div>
 
         {/* Search bar */}
         <form onSubmit={this.handleSubmit} className="d-flex mb-4">
@@ -126,6 +153,11 @@ export default class Home extends Component {
                         ? movie.Poster
                         : "https://placehold.co/300x450?text=No+Poster"
                     }
+                    onError={(event) => {
+                      event.target.onerror = null;
+                      event.target.src =
+                        "https://placehold.co/300x450?text=No+Poster";
+                    }}
                     className="card-img-top"
                     alt={movie.Title}
                     style={{
@@ -145,6 +177,13 @@ export default class Home extends Component {
                     >
                       View Details
                     </Link>
+
+                    <button
+                      className="btn btn-outline-success mt-2"
+                      onClick={() => this.addToWatchlist(movie)}
+                    >
+                      + Add to Watchlist
+                    </button>
                   </div>
                 </div>
               </div>
