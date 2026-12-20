@@ -1,25 +1,12 @@
-const http = require("http");
+const cors = require("cors");
+const express = require("express");
 
-const server = http.createServer((req, res) => {
+const app = express();
 
-    console.log("Method:", req.method);
-    console.log("URL:", req.url);
-
-    if (req.method === "GET" && req.url === "/") {
-        res.end("Welcome to MovieFlux");
-    }
-
-    else if (req.method === "GET" && req.url === "/movies") {
-        res.end("Here are all the movies");
-    }
-
-    else {
-        res.statusCode = 404;
-        res.end("Route not found");
-    }
-
+app.get("/", (req, res) => {
+    res.send("Welcome to MovieFlux Backend");
 });
 
-server.listen(5000, () => {
-    console.log("MovieFlux server running on port 5000");
+app.listen(5000, () => {
+    console.log("MovieFlux backend running on port 5000");
 });
