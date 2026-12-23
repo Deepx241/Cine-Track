@@ -1,6 +1,6 @@
 import React, { Component } from "react";
 import { Link } from "react-router-dom";
-import { API_KEY } from "../config";
+import { API_KEY, API_BASE_URL } from "../config";
 
 export default class Home extends Component {
   constructor(props) {
@@ -19,7 +19,8 @@ export default class Home extends Component {
       type: "movie",
 
       // Watchlist
-      watchlist: JSON.parse(localStorage.getItem("watchlist")) || [],
+      watchlist: [],
+      addingMovieId: ""
     };
   }
 
@@ -28,7 +29,7 @@ export default class Home extends Component {
     searchTerm,
     pageNumber = 1,
     selectedType = this.state.type,
-    selectedYear = this.state.year,
+    selectedYear = this.state.year
   ) => {
     this.setState({ loading: true, error: "" });
 
@@ -45,7 +46,7 @@ export default class Home extends Component {
           movies: data.Search,
           loading: false,
           page: pageNumber,
-          totalResults: Number(data.totalResults),
+          totalResults: Number(data.totalResults)
         });
       } else {
         this.setState({
@@ -53,21 +54,44 @@ export default class Home extends Component {
           error: data.Error,
           loading: false,
           page: pageNumber,
-          totalResults: 0,
+          totalResults: 0
         });
       }
     } catch (error) {
       this.setState({
         error: "Something went wrong. Please try again.",
-        loading: false,
+        loading: false
       });
     }
   };
 
-  // Load initial movies
+  // Load initial movies and watchlist
   componentDidMount() {
     this.getMovies(this.state.search, 1);
+    this.getWatchlist();
   }
+
+  // Fetch watchlist from backend
+  getWatchlist = async () => {
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/api/watchlist`
+      );
+
+      if (!response.ok) {
+        throw new Error("Failed to fetch watchlist");
+      }
+
+      const data = await response.json();
+
+      this.setState({
+        watchlist: data.watchlist
+      });
+
+    } catch (error) {
+      console.log("Watchlist error:", error.message);
+    }
+  };
 
   // Search input handler
   handleSearch = (event) => {
@@ -103,7 +127,7 @@ export default class Home extends Component {
       this.state.search,
       nextPage,
       this.state.type,
-      this.state.year,
+      this.state.year
     );
   };
 
@@ -116,15 +140,16 @@ export default class Home extends Component {
         this.state.search,
         previousPage,
         this.state.type,
-        this.state.year,
+        this.state.year
       );
     }
   };
 
-  // Add movie to watchlist
-  addToWatchlist = (movie) => {
+  // Add movie to watchlist using backend
+  addToWatchlist = async (movie) => {
+
     const alreadyAdded = this.state.watchlist.some(
-      (item) => item.imdbID === movie.imdbID,
+      (item) => item.imdbID === movie.imdbID
     );
 
     if (alreadyAdded) {
@@ -132,13 +157,43 @@ export default class Home extends Component {
       return;
     }
 
-    const updatedWatchlist = [...this.state.watchlist, movie];
+    this.setState({ addingMovieId: movie.imdbID });
 
-    this.setState({ watchlist: updatedWatchlist }, () => {
-      localStorage.setItem("watchlist", JSON.stringify(this.state.watchlist));
-    });
+    try {
 
-    alert("Movie added to watchlist!");
+      const response = await fetch(
+        `${API_BASE_URL}/api/watchlist`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(movie)
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to add movie");
+      }
+
+      this.setState({
+        watchlist: data.watchlist,
+        addingMovieId: ""
+      });
+
+      alert("Movie added to watchlist!");
+
+    } catch (error) {
+
+      this.setState({
+        addingMovieId: ""
+      });
+
+      alert(error.message);
+
+    }
   };
 
   render() {
@@ -152,12 +207,14 @@ export default class Home extends Component {
       year,
       type,
       watchlist,
+      addingMovieId
     } = this.state;
 
     const totalPages = Math.ceil(totalResults / 10);
 
     return (
       <div className="container mt-4">
+
         {/* Header */}
         <div className="d-flex justify-content-between align-items-center mb-4">
           <h1>MovieFlux</h1>
@@ -170,6 +227,7 @@ export default class Home extends Component {
         {/* Search and Filters */}
         <form onSubmit={this.handleSubmit} className="mb-4">
           <div className="row g-2">
+
             {/* Search input */}
             <div className="col-md-5">
               <input
@@ -213,6 +271,7 @@ export default class Home extends Component {
                 Search
               </button>
             </div>
+
           </div>
         </form>
 
@@ -227,7 +286,9 @@ export default class Home extends Component {
           {!loading &&
             movies.map((movie) => (
               <div className="col-md-3 col-sm-6 mb-4" key={movie.imdbID}>
+
                 <div className="card h-100 shadow-sm">
+
                   <img
                     src={
                       movie.Poster !== "N/A"
@@ -243,11 +304,12 @@ export default class Home extends Component {
                     alt={movie.Title}
                     style={{
                       height: "350px",
-                      objectFit: "cover",
+                      objectFit: "cover"
                     }}
                   />
 
                   <div className="card-body d-flex flex-column">
+
                     <h5 className="card-title">{movie.Title}</h5>
 
                     <p className="text-muted">{movie.Year}</p>
@@ -262,9 +324,13 @@ export default class Home extends Component {
                     <button
                       className="btn btn-outline-success mt-2"
                       onClick={() => this.addToWatchlist(movie)}
+                      disabled={addingMovieId === movie.imdbID}
                     >
-                      + Add to Watchlist
+                      {addingMovieId === movie.imdbID
+                        ? "Adding..."
+                        : "+ Add to Watchlist"}
                     </button>
+
                   </div>
                 </div>
               </div>
@@ -274,6 +340,7 @@ export default class Home extends Component {
         {/* Pagination */}
         {!loading && movies.length > 0 && (
           <div className="d-flex justify-content-between align-items-center my-4">
+
             <button
               className="btn btn-primary"
               onClick={this.handlePrevious}
@@ -293,8 +360,10 @@ export default class Home extends Component {
             >
               Next
             </button>
+
           </div>
         )}
+
       </div>
     );
   }
