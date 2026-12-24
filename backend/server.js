@@ -1,6 +1,7 @@
 
 require("dotenv").config();
-
+const bcrypt = require("bcrypt");
+const User = require("./models/User");
 const express = require("express");
 const cors = require("cors");
 const connectDB = require("./config/db");
@@ -16,6 +17,123 @@ app.use(express.json());
 app.get("/", (req, res) => {
     res.status(200).send("Welcome to MovieFlux Backend");
 });
+
+
+app.post("/api/auth/register", async (req, res) => {
+    try {
+        // 1. Get data sent by React
+        const { name, email, password } = req.body;
+
+        // 2. Validate required fields
+        if (!name || !email || !password) {
+            return res.status(400).json({
+                message: "Please provide name, email and password"
+            });
+        }
+
+        // 3. Check whether user already exists
+        const existingUser = await User.findOne({ email });
+
+        if (existingUser) {
+            return res.status(409).json({
+                message: "Email is already registered"
+            });
+        }
+
+        // 4. Hash the password
+        const hashedPassword = await bcrypt.hash(password, 10);
+
+        // 5. Save user in MongoDB
+        const newUser = await User.create({
+            name,
+            email,
+            password: hashedPassword
+        });
+
+        // 6. Send success response
+        res.status(201).json({
+            message: "User registered successfully",
+            user: {
+                id: newUser._id,
+                name: newUser.name,
+                email: newUser.email
+            }
+        });
+
+    } catch (error) {
+        // Handle duplicate email race conditions
+        if (error.code === 11000) {
+            return res.status(409).json({
+                message: "Email is already registered"
+            });
+        }
+
+        console.error("Registration error:", error);
+
+        res.status(500).json({
+            message: "Server error during registration"
+        });
+    }
+});
+
+
+app.post("/api/auth/login", async (req, res) => {
+    try {
+        // 1. Get email and password from React
+        const { email, password } = req.body;
+
+        // 2. Validate input
+        if (!email || !password) {
+            return res.status(400).json({
+                message: "Email and password are required"
+            });
+        }
+
+        // 3. Find user in MongoDB
+        const user = await User.findOne({
+            email: email.trim().toLowerCase()
+        });
+
+        // 4. Check whether user exists
+        if (!user) {
+            return res.status(401).json({
+                message: "Invalid email or password"
+            });
+        }
+
+        // 5. Compare entered password with stored hash
+        const isPasswordCorrect = await bcrypt.compare(
+            password,
+            user.password
+        );
+
+        // 6. Check password result
+        if (!isPasswordCorrect) {
+            return res.status(401).json({
+                message: "Invalid email or password"
+            });
+        }
+
+        // 7. Send successful login response
+        res.status(200).json({
+            message: "Login successful",
+            user: {
+                id: user._id,
+                name: user.name,
+                email: user.email
+            }
+        });
+
+    } catch (error) {
+        console.error("Login error:", error);
+
+        res.status(500).json({
+            message: "Server error during login"
+        });
+    }
+});
+
+
 
 // GET: Fetch all watchlist movies
 app.get("/api/watchlist", async (req, res) => {

@@ -1,3 +1,4 @@
+
 import React, { Component } from "react";
 import { Link } from "react-router-dom";
 import { API_BASE_URL } from "../config";
@@ -48,13 +49,45 @@ export default class Watchlist extends Component {
         `${API_BASE_URL}/api/watchlist/${movieId}`,
         {
           method: "DELETE",
-        },
+        }
       );
 
       const data = await response.json();
 
       if (!response.ok) {
         throw new Error(data.message || "Failed to remove movie");
+      }
+
+      this.setState({
+        watchlist: data.watchlist,
+      });
+    } catch (error) {
+      this.setState({
+        error: error.message,
+      });
+    }
+  };
+
+  // Toggle watched status
+  toggleWatched = async (movie) => {
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/api/watchlist/${movie.imdbID}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            watched: !movie.watched,
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to update watched status");
       }
 
       this.setState({
@@ -143,6 +176,19 @@ export default class Watchlist extends Component {
                     View Details
                   </Link>
 
+                  {/* Watched status button */}
+                  <button
+                    className={`btn ${
+                      movie.watched
+                        ? "btn-success"
+                        : "btn-outline-success"
+                    } mt-2`}
+                    onClick={() => this.toggleWatched(movie)}
+                  >
+                    {movie.watched ? "Watched ✓" : "Mark as Watched"}
+                  </button>
+
+                  {/* Remove button */}
                   <button
                     className="btn btn-danger mt-2"
                     onClick={() => this.removeFromWatchlist(movie.imdbID)}
