@@ -36,6 +36,48 @@ app.get("/api/watchlist", async (req, res) => {
     }
 });
 
+// PATCH: Update watched status
+app.patch("/api/watchlist/:id", async (req, res) => {
+    try {
+        const movieId = req.params.id;
+        const { watched } = req.body;
+
+        if (typeof watched !== "boolean") {
+            return res.status(400).json({
+                message: "Watched must be true or false"
+            });
+        }
+
+        const updatedMovie = await Movie.findOneAndUpdate(
+            { imdbID: movieId },
+            { watched: watched },
+            { new: true, runValidators: true }
+        );
+
+        if (!updatedMovie) {
+            return res.status(404).json({
+                message: "Movie not found"
+            });
+        }
+
+        const watchlist = await Movie.find();
+
+        res.status(200).json({
+            message: "Watched status updated",
+            movie: updatedMovie,
+            watchlist: watchlist
+        });
+
+    } catch (error) {
+        console.error("Update error:", error);
+
+        res.status(500).json({
+            message: "Server error while updating movie"
+        });
+    }
+});
+
+
 // POST: Add movie to watchlist
 app.post("/api/watchlist", async (req, res) => {
     try {

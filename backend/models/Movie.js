@@ -2,33 +2,37 @@ const mongoose = require("mongoose");
 
 // 1. Define the structure of a movie
 const movieSchema = new mongoose.Schema(
-    {
-        imdbID: {
-            type: String,
-            required: true,
-            unique: true
-        },
-
-        Title: {
-            type: String,
-            required: true
-        },
-
-        Year: {
-            type: String
-        },
-
-        Type: {
-            type: String
-        },
-
-        Poster: {
-            type: String
-        }
+  {
+    imdbID: {
+      type: String,
+      required: true,
+      unique: true,
     },
-    {
-        timestamps: true
-    }
+
+    Title: {
+      type: String,
+      required: true,
+    },
+
+    Year: {
+      type: String,
+    },
+
+    Type: {
+      type: String,
+    },
+
+    Poster: {
+      type: String,
+    },
+    watched: {
+      type: Boolean,
+      default: false,
+    },
+  },
+  {
+    timestamps: true,
+  },
 );
 
 // 2. Create a model using the schema
