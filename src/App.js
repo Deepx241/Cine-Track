@@ -14,7 +14,7 @@ export default class App extends Component {
 
                     <Route exact path="/Login" component={Login} />
 
-                    <Route exact path="/Signup" component={Signup} />
+                    <Route exact path="/Signup" component={Register} />
                     <Route exact path="/register" component={Register} />
                     <Route exact path="/watchlist" component={Watchlist} />
                     <Route exact path="/Home" component={Home} />
