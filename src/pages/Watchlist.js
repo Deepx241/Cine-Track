@@ -14,21 +14,40 @@ export default class Watchlist extends Component {
     };
   }
 
-  // Fetch watchlist when component loads
   componentDidMount() {
     this.getWatchlist();
   }
 
-  // Get watchlist from backend
   getWatchlist = async () => {
     try {
-      const response = await fetch(`${API_BASE_URL}/api/watchlist`);
+      const token = localStorage.getItem("token");
 
-      if (!response.ok) {
-        throw new Error("Failed to fetch watchlist");
+      if (!token) {
+        this.props.history.push("/Login");
+        return;
       }
 
+      const response = await fetch(
+        `${API_BASE_URL}/api/watchlist`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
       const data = await response.json();
+
+      if (response.status === 401) {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        this.props.history.push("/Login");
+        return;
+      }
+
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to fetch watchlist");
+      }
 
       this.setState({
         watchlist: data.watchlist,
@@ -42,17 +61,28 @@ export default class Watchlist extends Component {
     }
   };
 
-  // Remove movie from watchlist
   removeFromWatchlist = async (movieId) => {
     try {
+      const token = localStorage.getItem("token");
+
       const response = await fetch(
         `${API_BASE_URL}/api/watchlist/${movieId}`,
         {
           method: "DELETE",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
         }
       );
 
       const data = await response.json();
+
+      if (response.status === 401) {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        this.props.history.push("/Login");
+        return;
+      }
 
       if (!response.ok) {
         throw new Error(data.message || "Failed to remove movie");
@@ -60,6 +90,7 @@ export default class Watchlist extends Component {
 
       this.setState({
         watchlist: data.watchlist,
+        error: "",
       });
     } catch (error) {
       this.setState({
@@ -68,15 +99,17 @@ export default class Watchlist extends Component {
     }
   };
 
-  // Toggle watched status
   toggleWatched = async (movie) => {
     try {
+      const token = localStorage.getItem("token");
+
       const response = await fetch(
         `${API_BASE_URL}/api/watchlist/${movie.imdbID}`,
         {
           method: "PATCH",
           headers: {
             "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
           },
           body: JSON.stringify({
             watched: !movie.watched,
@@ -86,12 +119,20 @@ export default class Watchlist extends Component {
 
       const data = await response.json();
 
+      if (response.status === 401) {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        this.props.history.push("/Login");
+        return;
+      }
+
       if (!response.ok) {
         throw new Error(data.message || "Failed to update watched status");
       }
 
       this.setState({
         watchlist: data.watchlist,
+        error: "",
       });
     } catch (error) {
       this.setState({
@@ -113,7 +154,6 @@ export default class Watchlist extends Component {
 
     return (
       <div className="container mt-4">
-        {/* Header */}
         <div className="d-flex justify-content-between align-items-center mb-4">
           <h1>My Watchlist</h1>
 
@@ -122,10 +162,8 @@ export default class Watchlist extends Component {
           </Link>
         </div>
 
-        {/* Error message */}
         {error && <div className="alert alert-danger">{error}</div>}
 
-        {/* Empty watchlist */}
         {watchlist.length === 0 && (
           <div className="text-center mt-5">
             <h3>Your watchlist is empty!</h3>
@@ -140,7 +178,6 @@ export default class Watchlist extends Component {
           </div>
         )}
 
-        {/* Movie cards */}
         <div className="row">
           {watchlist.map((movie) => (
             <div className="col-md-3 col-sm-6 mb-4" key={movie.imdbID}>
@@ -176,7 +213,6 @@ export default class Watchlist extends Component {
                     View Details
                   </Link>
 
-                  {/* Watched status button */}
                   <button
                     className={`btn ${
                       movie.watched
@@ -188,7 +224,6 @@ export default class Watchlist extends Component {
                     {movie.watched ? "Watched ✓" : "Mark as Watched"}
                   </button>
 
-                  {/* Remove button */}
                   <button
                     className="btn btn-danger mt-2"
                     onClick={() => this.removeFromWatchlist(movie.imdbID)}

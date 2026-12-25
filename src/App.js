@@ -13,7 +13,6 @@ export default class App extends Component {
                 <Switch>
 
                     <Route exact path="/Login" component={Login} />
-
                     <Route exact path="/Signup" component={Register} />
                     <Route exact path="/register" component={Register} />
                     <Route exact path="/watchlist" component={Watchlist} />

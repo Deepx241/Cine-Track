@@ -1,42 +1,37 @@
+
 const mongoose = require("mongoose");
 
-// 1. Define the structure of a movie
 const movieSchema = new mongoose.Schema(
   {
+    userId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+    },
     imdbID: {
       type: String,
       required: true,
-      unique: true,
     },
-
     Title: {
       type: String,
       required: true,
     },
-
-    Year: {
-      type: String,
-    },
-
-    Type: {
-      type: String,
-    },
-
-    Poster: {
-      type: String,
-    },
+    Year: String,
+    Type: String,
+    Poster: String,
     watched: {
       type: Boolean,
       default: false,
     },
   },
-  {
-    timestamps: true,
-  },
+  { timestamps: true }
 );
 
-// 2. Create a model using the schema
+movieSchema.index(
+  { userId: 1, imdbID: 1 },
+  { unique: true }
+);
+
 const Movie = mongoose.model("Movie", movieSchema);
 
-// 3. Export the model
 module.exports = Movie;

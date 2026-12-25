@@ -1,3 +1,4 @@
+
 import React, { Component } from "react";
 import { Link } from "react-router-dom";
 import { API_KEY, API_BASE_URL } from "../config";
@@ -13,18 +14,13 @@ export default class Home extends Component {
       error: "",
       page: 1,
       totalResults: 0,
-
-      // Filters
       year: "",
       type: "movie",
-
-      // Watchlist
       watchlist: [],
-      addingMovieId: ""
+      addingMovieId: "",
     };
   }
 
-  // Fetch movies from OMDb API
   getMovies = async (
     searchTerm,
     pageNumber = 1,
@@ -46,7 +42,7 @@ export default class Home extends Component {
           movies: data.Search,
           loading: false,
           page: pageNumber,
-          totalResults: Number(data.totalResults)
+          totalResults: Number(data.totalResults),
         });
       } else {
         this.setState({
@@ -54,72 +50,88 @@ export default class Home extends Component {
           error: data.Error,
           loading: false,
           page: pageNumber,
-          totalResults: 0
+          totalResults: 0,
         });
       }
     } catch (error) {
       this.setState({
         error: "Something went wrong. Please try again.",
-        loading: false
+        loading: false,
       });
     }
   };
 
-  // Load initial movies and watchlist
   componentDidMount() {
     this.getMovies(this.state.search, 1);
     this.getWatchlist();
   }
 
-  // Fetch watchlist from backend
   getWatchlist = async () => {
     try {
-      const response = await fetch(
-        `${API_BASE_URL}/api/watchlist`
-      );
+      const token = localStorage.getItem("token");
 
-      if (!response.ok) {
-        throw new Error("Failed to fetch watchlist");
+      if (!token) {
+        this.props.history.push("/Login");
+        return;
       }
+
+      const response = await fetch(
+        `${API_BASE_URL}/api/watchlist`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
 
       const data = await response.json();
 
-      this.setState({
-        watchlist: data.watchlist
-      });
+      if (response.status === 401) {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        this.props.history.push("/Login");
+        return;
+      }
 
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to fetch watchlist");
+      }
+
+      this.setState({
+        watchlist: data.watchlist,
+      });
     } catch (error) {
       console.log("Watchlist error:", error.message);
     }
   };
 
-  // Search input handler
   handleSearch = (event) => {
     this.setState({ search: event.target.value });
   };
 
-  // Year filter handler
   handleYearChange = (event) => {
     this.setState({ year: event.target.value });
   };
 
-  // Type filter handler
   handleTypeChange = (event) => {
     this.setState({ type: event.target.value });
   };
 
-  // Search and apply filters
   handleSubmit = (event) => {
     event.preventDefault();
 
     const searchTerm = this.state.search.trim();
 
     if (searchTerm !== "") {
-      this.getMovies(searchTerm, 1, this.state.type, this.state.year);
+      this.getMovies(
+        searchTerm,
+        1,
+        this.state.type,
+        this.state.year
+      );
     }
   };
 
-  // Next page
   handleNext = () => {
     const nextPage = this.state.page + 1;
 
@@ -131,7 +143,6 @@ export default class Home extends Component {
     );
   };
 
-  // Previous page
   handlePrevious = () => {
     const previousPage = this.state.page - 1;
 
@@ -145,9 +156,7 @@ export default class Home extends Component {
     }
   };
 
-  // Add movie to watchlist using backend
   addToWatchlist = async (movie) => {
-
     const alreadyAdded = this.state.watchlist.some(
       (item) => item.imdbID === movie.imdbID
     );
@@ -157,22 +166,36 @@ export default class Home extends Component {
       return;
     }
 
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+      this.props.history.push("/Login");
+      return;
+    }
+
     this.setState({ addingMovieId: movie.imdbID });
 
     try {
-
       const response = await fetch(
         `${API_BASE_URL}/api/watchlist`,
         {
           method: "POST",
           headers: {
-            "Content-Type": "application/json"
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
           },
-          body: JSON.stringify(movie)
+          body: JSON.stringify(movie),
         }
       );
 
       const data = await response.json();
+
+      if (response.status === 401) {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        this.props.history.push("/Login");
+        return;
+      }
 
       if (!response.ok) {
         throw new Error(data.message || "Failed to add movie");
@@ -180,19 +203,13 @@ export default class Home extends Component {
 
       this.setState({
         watchlist: data.watchlist,
-        addingMovieId: ""
       });
 
       alert("Movie added to watchlist!");
-
     } catch (error) {
-
-      this.setState({
-        addingMovieId: ""
-      });
-
       alert(error.message);
-
+    } finally {
+      this.setState({ addingMovieId: "" });
     }
   };
 
@@ -207,15 +224,13 @@ export default class Home extends Component {
       year,
       type,
       watchlist,
-      addingMovieId
+      addingMovieId,
     } = this.state;
 
     const totalPages = Math.ceil(totalResults / 10);
 
     return (
       <div className="container mt-4">
-
-        {/* Header */}
         <div className="d-flex justify-content-between align-items-center mb-4">
           <h1>MovieFlux</h1>
 
@@ -224,11 +239,8 @@ export default class Home extends Component {
           </Link>
         </div>
 
-        {/* Search and Filters */}
         <form onSubmit={this.handleSubmit} className="mb-4">
           <div className="row g-2">
-
-            {/* Search input */}
             <div className="col-md-5">
               <input
                 type="search"
@@ -239,7 +251,6 @@ export default class Home extends Component {
               />
             </div>
 
-            {/* Type filter */}
             <div className="col-md-3">
               <select
                 className="form-select"
@@ -252,7 +263,6 @@ export default class Home extends Component {
               </select>
             </div>
 
-            {/* Year filter */}
             <div className="col-md-2">
               <input
                 type="number"
@@ -265,30 +275,23 @@ export default class Home extends Component {
               />
             </div>
 
-            {/* Search button */}
             <div className="col-md-2">
               <button className="btn btn-primary w-100" type="submit">
                 Search
               </button>
             </div>
-
           </div>
         </form>
 
-        {/* Loading */}
         {loading && <h4 className="text-center">Loading movies...</h4>}
 
-        {/* Error */}
         {error && <div className="alert alert-danger">{error}</div>}
 
-        {/* Movie Cards */}
         <div className="row">
           {!loading &&
             movies.map((movie) => (
               <div className="col-md-3 col-sm-6 mb-4" key={movie.imdbID}>
-
                 <div className="card h-100 shadow-sm">
-
                   <img
                     src={
                       movie.Poster !== "N/A"
@@ -304,12 +307,11 @@ export default class Home extends Component {
                     alt={movie.Title}
                     style={{
                       height: "350px",
-                      objectFit: "cover"
+                      objectFit: "cover",
                     }}
                   />
 
                   <div className="card-body d-flex flex-column">
-
                     <h5 className="card-title">{movie.Title}</h5>
 
                     <p className="text-muted">{movie.Year}</p>
@@ -330,17 +332,14 @@ export default class Home extends Component {
                         ? "Adding..."
                         : "+ Add to Watchlist"}
                     </button>
-
                   </div>
                 </div>
               </div>
             ))}
         </div>
 
-        {/* Pagination */}
         {!loading && movies.length > 0 && (
           <div className="d-flex justify-content-between align-items-center my-4">
-
             <button
               className="btn btn-primary"
               onClick={this.handlePrevious}
@@ -360,10 +359,8 @@ export default class Home extends Component {
             >
               Next
             </button>
-
           </div>
         )}
-
       </div>
     );
   }
