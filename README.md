@@ -1,70 +1,290 @@
-# Getting Started with Create React App
+# 🎬 MovieFlux — Movie Explorer & Watchlist
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+MovieFlux is a full-stack movie discovery and watchlist management application built with React, Node.js, Express, and MongoDB.
 
-## Available Scripts
+Search for movies, explore movie details, manage your personal watchlist, track watched movies, and view your watchlist statistics.
 
-In the project directory, you can run:
+## 🚀 Live Demo
 
-### `npm start`
+- **Frontend:** [Open MovieFlux](YOUR_VERCEL_URL)
+- **Backend API:** https://movieflux-backend.onrender.com
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+## ✨ Features
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+### 🎥 Movie Discovery
+- Search movies using the OMDb API.
+- Explore detailed movie information.
+- Browse movies with pagination.
+- Filter movies by year and type.
 
-### `npm test`
+### 🔐 Authentication & Authorization
+- User registration and login.
+- Password hashing using bcrypt.
+- JWT-based authentication.
+- Protected backend routes.
+- User-specific watchlists.
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+### 📋 Watchlist Management
+- Add movies to your personal watchlist.
+- Remove movies from your watchlist.
+- Mark movies as watched or unwatched.
+- Persistent watchlist storage using MongoDB.
+- Prevent duplicate movies in an individual user's watchlist.
 
-### `npm run build`
+### 📊 Dashboard
+- View watchlist statistics.
+- Track watched and unwatched movies.
+- Visualize your movie-watching progress.
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+### 🛡️ Backend Security
+- Helmet security headers.
+- API rate limiting.
+- Request validation.
+- Centralized error handling.
+- CORS configuration.
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+## 🛠️ Tech Stack
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+| Technology | Purpose |
+|---|---|
+| React | Frontend development |
+| React Router v5 | Client-side routing |
+| Bootstrap 5 | Responsive UI |
+| Node.js | Backend runtime |
+| Express.js | REST API development |
+| MongoDB Atlas | Cloud database |
+| Mongoose | MongoDB object modeling |
+| JWT | Authentication |
+| bcrypt | Password hashing |
+| Helmet | Security headers |
+| express-rate-limit | API rate limiting |
+| OMDb API | Movie data |
 
-### `npm run eject`
+## 🏗️ Project Architecture
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+```text
+MovieFlux/
+│
+├── backend/
+│   ├── config/
+│   │   └── db.js
+│   │
+│   ├── controllers/
+│   │   ├── authController.js
+│   │   └── watchlistController.js
+│   │
+│   ├── middleware/
+│   │   ├── authmiddleware.js
+│   │   ├── errorMiddleware.js
+│   │   └── rateLimitMiddleware.js
+│   │
+│   ├── models/
+│   │   ├── User.js
+│   │   └── Movie.js
+│   │
+│   ├── routes/
+│   │   ├── authRoutes.js
+│   │   └── watchlistRoutes.js
+│   │
+│   ├── utils/
+│   │   └── AppError.js
+│   │
+│   ├── tests/
+│   ├── .env.example
+│   ├── server.js
+│   └── package.json
+│
+├── public/
+├── src/
+│   ├── components/
+│   ├── pages/
+│   ├── App.js
+│   └── ...
+│
+├── package.json
+└── README.md
+```
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+## 🔌 API Documentation
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+Base URL:
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+```text
+https://movieflux-backend.onrender.com
+```
 
-## Learn More
+### Authentication APIs
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/auth/register` | Register a new user |
+| POST | `/api/auth/login` | Authenticate user and receive JWT |
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+### Watchlist APIs
 
-### Code Splitting
+All watchlist endpoints require a valid JWT Bearer token.
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/watchlist` | Get user's watchlist |
+| POST | `/api/watchlist` | Add a movie |
+| PATCH | `/api/watchlist/:id` | Update watched status |
+| DELETE | `/api/watchlist/:id` | Remove a movie |
+| GET | `/api/watchlist/stats` | Get watchlist statistics |
 
-### Analyzing the Bundle Size
+### Authentication Header
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
+For protected endpoints:
 
-### Making a Progressive Web App
+```http
+Authorization: Bearer YOUR_JWT_TOKEN
+```
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
+### Example: Login Request
 
-### Advanced Configuration
+```json
+{
+  "email": "user@example.com",
+  "password": "yourpassword"
+}
+```
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
+### Example: Add Movie Request
 
-### Deployment
+```json
+{
+  "imdbID": "tt0133093",
+  "Title": "The Matrix",
+  "Year": "1999",
+  "Type": "movie",
+  "Poster": "movie-poster-url"
+}
+```
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
+## ⚙️ Installation & Setup
 
-### `npm run build` fails to minify
+### Prerequisites
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+- Node.js and npm
+- MongoDB Atlas account
+- OMDb API key
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/Deepx241/m-re3.git
+cd m-re3
+```
+
+### 2. Install frontend dependencies
+
+```bash
+npm install
+```
+
+### 3. Configure frontend environment variables
+
+Create a `.env` file in the frontend root:
+
+```env
+REACT_APP_API_URL=http://localhost:5000
+```
+
+### 4. Install backend dependencies
+
+```bash
+cd backend
+npm install
+```
+
+### 5. Configure backend environment variables
+
+Create `backend/.env`:
+
+```env
+PORT=5000
+MONGO_URI=your_mongodb_connection_string
+JWT_SECRET=your_jwt_secret
+```
+
+### 6. Start the backend
+
+From the backend directory:
+
+```bash
+npm start
+```
+
+The backend will run at:
+
+```text
+http://localhost:5000
+```
+
+### 7. Start the frontend
+
+Open another terminal in the project root:
+
+```bash
+npm start
+```
+
+The frontend will run at:
+
+```text
+http://localhost:3000
+```
+
+## 🔒 Environment Variables
+
+| Variable | Description |
+|---|---|
+| `PORT` | Backend server port |
+| `MONGO_URI` | MongoDB Atlas connection string |
+| `JWT_SECRET` | Secret used to sign JWT tokens |
+| `REACT_APP_API_URL` | Backend API base URL for React |
+
+**Security:** Never commit actual `.env` files, database credentials, JWT secrets, or private API keys to GitHub.
+
+## 🌐 Deployment
+
+MovieFlux is deployed using:
+
+- **Frontend:** Vercel
+- **Backend:** Render
+- **Database:** MongoDB Atlas
+
+The frontend communicates with the deployed Express backend through its configured API base URL.
+
+## 🧪 Testing
+
+Backend testing is being developed using:
+
+- Jest
+- Supertest
+
+Run backend tests using:
+
+```bash
+cd backend
+npm test
+```
+
+## 📌 Future Improvements
+
+- [ ] Complete Jest and Supertest API test coverage.
+- [ ] Add pagination, sorting, and filtering to watchlist APIs.
+- [ ] Add Swagger API documentation.
+- [ ] Improve production logging.
+- [ ] Strengthen production CORS and security configuration.
+- [ ] Add automated CI/CD workflows.
+
+## 👨‍💻 Author
+
+**Deep Kevadiya**
+
+- GitHub: [@Deepx241](https://github.com/Deepx241)
+
+---
+
+⭐ If you find MovieFlux useful, consider giving this repository a star!
