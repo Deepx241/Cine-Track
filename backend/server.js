@@ -4,7 +4,7 @@ const express = require("express");
 const cors = require("cors");
 const errorMiddleware = require("./middleware/errorMiddleware");
 const connectDB = require("./config/db");
-
+const { apiLimiter } = require("./middleware/rateLimitMiddleware");
 const authRoutes = require("./routes/authRoutes");
 const watchlistRoutes = require("./routes/watchlistRoutes");
 
@@ -20,15 +20,15 @@ if (!process.env.JWT_SECRET) {
 // Global middleware
 app.use(cors());
 app.use(express.json());
-
+app.use("/api", apiLimiter);
 // API routes
 app.use("/api/auth", authRoutes);
 app.use("/api/watchlist", watchlistRoutes);
-app.use(errorMiddleware);
 // Home route
 app.get("/", (req, res) => {
     res.send("Welcome to MovieFlux Backend!");
 });
+app.use(errorMiddleware);
 
 // Start server after database connection
 const startServer = async () => {

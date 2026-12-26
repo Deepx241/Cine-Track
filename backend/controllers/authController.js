@@ -1,8 +1,7 @@
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
-
-const User = require("../models/User");
 const AppError = require("../utils/AppError");
+const User = require("../models/User");
 
 // REGISTER USER
 const registerUser = async (req, res) => {
