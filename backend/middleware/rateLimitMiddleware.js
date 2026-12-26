@@ -3,7 +3,7 @@ const { rateLimit } = require("express-rate-limit");
 // General API limiter
 const apiLimiter = rateLimit({
     windowMs: 15 * 60 * 1000, // 15 minutes
-    limit: 2,
+    limit: 110,
     standardHeaders: true,
     legacyHeaders: false,
     message: {
@@ -14,7 +14,7 @@ const apiLimiter = rateLimit({
 // Login limiter
 const loginLimiter = rateLimit({
     windowMs: 15 * 60 * 1000, // 15 minutes
-    limit: 5,
+    limit: 3,
     standardHeaders: true,
     legacyHeaders: false,
     message: {

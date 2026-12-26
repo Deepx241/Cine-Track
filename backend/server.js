@@ -7,7 +7,7 @@ const connectDB = require("./config/db");
 const { apiLimiter } = require("./middleware/rateLimitMiddleware");
 const authRoutes = require("./routes/authRoutes");
 const watchlistRoutes = require("./routes/watchlistRoutes");
-
+const helmet = require("helmet");
 const app = express();
 
 const PORT = process.env.PORT || 5000;
@@ -18,6 +18,7 @@ if (!process.env.JWT_SECRET) {
 }
 
 // Global middleware
+app.use(helmet());
 app.use(cors());
 app.use(express.json());
 app.use("/api", apiLimiter);
