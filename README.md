@@ -1,12 +1,12 @@
-# 🎬 MovieFlux — Movie Explorer & Watchlist
+# 🎬 CineTrack — Movie Explorer & Watchlist
 
-MovieFlux is a full-stack movie discovery and watchlist management application built with React, Node.js, Express, and MongoDB.
+CineTrack is a full-stack movie discovery and watchlist management application built with React, Node.js, Express, and MongoDB.
 
-Search for movies, explore movie details, manage your personal watchlist, track watched movies, and view your watchlist statistics.
+Search for movies, explore detailed movie information, manage your personal watchlist, track watched movies, and monitor your movie-watching statistics.
 
 ## 🚀 Live Demo
 
-- **Frontend:** [Open MovieFlux](YOUR_VERCEL_URL)
+- **Frontend:** [Open CineTrack](YOUR_VERCEL_URL)
 - **Backend API:** https://movieflux-backend.onrender.com
 
 ## ✨ Features
@@ -63,7 +63,7 @@ Search for movies, explore movie details, manage your personal watchlist, track 
 ## 🏗️ Project Architecture
 
 ```text
-MovieFlux/
+CineTrack/
 │
 ├── backend/
 │   ├── config/
@@ -107,7 +107,7 @@ MovieFlux/
 
 ## 🔌 API Documentation
 
-Base URL:
+**Base URL:**
 
 ```text
 https://movieflux-backend.onrender.com
@@ -172,8 +172,8 @@ Authorization: Bearer YOUR_JWT_TOKEN
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/Deepx241/m-re3.git
-cd m-re3
+git clone https://github.com/Deepx241/cinetrack.git
+cd cinetrack
 ```
 
 ### 2. Install frontend dependencies
@@ -248,7 +248,7 @@ http://localhost:3000
 
 ## 🌐 Deployment
 
-MovieFlux is deployed using:
+CineTrack is deployed using:
 
 - **Frontend:** Vercel
 - **Backend:** Render
@@ -258,7 +258,7 @@ The frontend communicates with the deployed Express backend through its configur
 
 ## 🧪 Testing
 
-Backend testing is being developed using:
+Backend testing uses:
 
 - Jest
 - Supertest
@@ -287,4 +287,4 @@ npm test
 
 ---
 
-⭐ If you find MovieFlux useful, consider giving this repository a star!
+⭐ If you find CineTrack useful, consider giving this repository a star!
