@@ -23,26 +23,32 @@ if (!process.env.JWT_SECRET) {
   throw new Error("JWT_SECRET is missing from .env");
 }
 
+// CUSTOM ERROR CLASS
+class AppError extends Error {
+  constructor(message, statusCode) {
+    super(message);
+    this.statusCode = statusCode;
+  }
+}
+
 // Home route
 app.get("/", (req, res) => {
   res.send("Welcome to MovieFlux Backend!");
 });
 
 // REGISTER
-app.post("/api/auth/register", async (req, res) => {
+app.post("/api/auth/register", async (req, res, next) => {
   try {
     const { name, email, password } = req.body;
 
     if (!name || !email || !password) {
-      return res.status(400).json({
-        message: "All fields are required",
-      });
+      return next(new AppError("All fields are required", 400));
     }
 
     if (password.length < 6) {
-      return res.status(400).json({
-        message: "Password must contain at least 6 characters",
-      });
+      return next(
+        new AppError("Password must contain at least 6 characters", 400)
+      );
     }
 
     const normalizedEmail = email.trim().toLowerCase();
@@ -52,9 +58,7 @@ app.post("/api/auth/register", async (req, res) => {
     });
 
     if (existingUser) {
-      return res.status(409).json({
-        message: "Email already registered",
-      });
+      return next(new AppError("Email already registered", 409));
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
@@ -65,7 +69,7 @@ app.post("/api/auth/register", async (req, res) => {
       password: hashedPassword,
     });
 
-    res.status(201).json({
+    return res.status(201).json({
       message: "Registration successful",
       user: {
         id: user._id,
@@ -73,28 +77,25 @@ app.post("/api/auth/register", async (req, res) => {
         email: user.email,
       },
     });
+
   } catch (error) {
     if (error.code === 11000) {
-      return res.status(409).json({
-        message: "Email already registered",
-      });
+      return next(new AppError("Email already registered", 409));
     }
 
-    res.status(500).json({
-      message: "Registration failed",
-    });
+    next(error);
   }
 });
 
 // LOGIN
-app.post("/api/auth/login", async (req, res) => {
+app.post("/api/auth/login", async (req, res, next) => {
   try {
     const { email, password } = req.body;
 
     if (!email || !password) {
-      return res.status(400).json({
-        message: "Email and password are required",
-      });
+      return next(
+        new AppError("Email and password are required", 400)
+      );
     }
 
     const user = await User.findOne({
@@ -102,9 +103,7 @@ app.post("/api/auth/login", async (req, res) => {
     });
 
     if (!user) {
-      return res.status(401).json({
-        message: "Invalid email or password",
-      });
+      return next(new AppError("Invalid email or password", 401));
     }
 
     const isPasswordCorrect = await bcrypt.compare(
@@ -113,9 +112,7 @@ app.post("/api/auth/login", async (req, res) => {
     );
 
     if (!isPasswordCorrect) {
-      return res.status(401).json({
-        message: "Invalid email or password",
-      });
+      return next(new AppError("Invalid email or password", 401));
     }
 
     const token = jwt.sign(
@@ -124,7 +121,7 @@ app.post("/api/auth/login", async (req, res) => {
       { expiresIn: "1h" }
     );
 
-    res.status(200).json({
+    return res.status(200).json({
       message: "Login successful",
       token,
       user: {
@@ -133,37 +130,35 @@ app.post("/api/auth/login", async (req, res) => {
         email: user.email,
       },
     });
+
   } catch (error) {
-    res.status(500).json({
-      message: "Login failed",
-    });
+    next(error);
   }
 });
 
 // GET USER WATCHLIST
-app.get("/api/watchlist", authMiddleware, async (req, res) => {
+app.get("/api/watchlist", authMiddleware, async (req, res, next) => {
   try {
     const watchlist = await Movie.find({
       userId: req.user.userId,
     });
 
-    res.status(200).json({ watchlist });
+    return res.status(200).json({ watchlist });
+
   } catch (error) {
-    res.status(500).json({
-      message: "Failed to fetch watchlist",
-    });
+    next(error);
   }
 });
 
 // ADD MOVIE
-app.post("/api/watchlist", authMiddleware, async (req, res) => {
+app.post("/api/watchlist", authMiddleware, async (req, res, next) => {
   try {
     const { imdbID, Title, Year, Type, Poster } = req.body;
 
     if (!imdbID || !Title) {
-      return res.status(400).json({
-        message: "Movie ID and title are required",
-      });
+      return next(
+        new AppError("Movie ID and title are required", 400)
+      );
     }
 
     const movie = await Movie.create({
@@ -179,33 +174,32 @@ app.post("/api/watchlist", authMiddleware, async (req, res) => {
       userId: req.user.userId,
     });
 
-    res.status(201).json({
+    return res.status(201).json({
       message: "Movie added successfully",
       movie,
       watchlist,
     });
+
   } catch (error) {
     if (error.code === 11000) {
-      return res.status(409).json({
-        message: "Movie already exists in your watchlist",
-      });
+      return next(
+        new AppError("Movie already exists in your watchlist", 409)
+      );
     }
 
-    res.status(500).json({
-      message: "Failed to add movie",
-    });
+    next(error);
   }
 });
 
 // UPDATE WATCHED STATUS
-app.patch("/api/watchlist/:id", authMiddleware, async (req, res) => {
+app.patch("/api/watchlist/:id", authMiddleware, async (req, res, next) => {
   try {
     const { watched } = req.body;
 
     if (typeof watched !== "boolean") {
-      return res.status(400).json({
-        message: "Watched must be true or false",
-      });
+      return next(
+        new AppError("Watched must be true or false", 400)
+      );
     }
 
     const movie = await Movie.findOneAndUpdate(
@@ -218,25 +212,22 @@ app.patch("/api/watchlist/:id", authMiddleware, async (req, res) => {
     );
 
     if (!movie) {
-      return res.status(404).json({
-        message: "Movie not found",
-      });
+      return next(new AppError("Movie not found", 404));
     }
 
     const watchlist = await Movie.find({
       userId: req.user.userId,
     });
 
-    res.status(200).json({ watchlist });
+    return res.status(200).json({ watchlist });
+
   } catch (error) {
-    res.status(500).json({
-      message: "Failed to update movie",
-    });
+    next(error);
   }
 });
 
 // DELETE MOVIE
-app.delete("/api/watchlist/:id", authMiddleware, async (req, res) => {
+app.delete("/api/watchlist/:id", authMiddleware, async (req, res, next) => {
   try {
     const movie = await Movie.findOneAndDelete({
       imdbID: req.params.id,
@@ -244,24 +235,32 @@ app.delete("/api/watchlist/:id", authMiddleware, async (req, res) => {
     });
 
     if (!movie) {
-      return res.status(404).json({
-        message: "Movie not found",
-      });
+      return next(new AppError("Movie not found", 404));
     }
 
     const watchlist = await Movie.find({
       userId: req.user.userId,
     });
 
-    res.status(200).json({
+    return res.status(200).json({
       message: "Movie removed",
       watchlist,
     });
+
   } catch (error) {
-    res.status(500).json({
-      message: "Failed to remove movie",
-    });
+    next(error);
   }
+});
+
+// CENTRALIZED ERROR HANDLER
+app.use((err, req, res, next) => {
+  console.error(err.stack || err);
+
+  const statusCode = err.statusCode || 500;
+
+  return res.status(statusCode).json({
+    message: err.message || "Internal Server Error",
+  });
 });
 
 // Start server after database connection
@@ -272,6 +271,7 @@ const startServer = async () => {
     app.listen(PORT, () => {
       console.log(`Server running on port ${PORT}`);
     });
+
   } catch (error) {
     console.error("Server startup failed:", error.message);
     process.exit(1);
