@@ -234,9 +234,14 @@ export default class Home extends Component {
         <div className="d-flex justify-content-between align-items-center mb-4">
           <h1>MovieFlux</h1>
 
+          <div className="d-flex gap-2">
+          <Link to="/dashboard" className="btn btn-primary">
+            Dashboard
+          </Link>
           <Link to="/watchlist" className="btn btn-outline-primary">
             My Watchlist ({watchlist.length})
           </Link>
+        </div>
         </div>
 
         <form onSubmit={this.handleSubmit} className="mb-4">

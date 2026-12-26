@@ -1,21 +1,23 @@
 
 require("dotenv").config();
-
+const mongoose = require("mongoose");
 const express = require("express");
 const cors = require("cors");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
-
 const connectDB = require("./config/db");
 const User = require("./models/User");
 const Movie = require("./models/Movie");
 const authMiddleware = require("./middleware/authmiddleware");
-
 const app = express();
 
 app.use(cors());
 app.use(express.json());
-
+const asyncHandler = (fn) => {
+  return (req, res, next) => {
+    Promise.resolve(fn(req, res, next)).catch(next);
+  };
+};
 const PORT = process.env.PORT || 5000;
 
 // Check required environment variables
@@ -122,6 +124,42 @@ app.post("/api/auth/login", async (req, res) => {
   });
 });
 
+
+//dashboard
+app.get(
+  "/api/watchlist/stats",
+  authMiddleware,
+  asyncHandler(async (req, res) => {
+    const stats = await Movie.aggregate([
+      {
+        $match: {
+          userId: new mongoose.Types.ObjectId(req.user.userId)
+        }
+      },
+      {
+        $group: {
+          _id: "$watched",
+          count: { $sum: 1 }
+        }
+      },
+      {
+        $project: {
+          _id: 0,
+          status: {
+            $cond: {
+              if: "$_id",
+              then: "Watched",
+              else: "Unwatched"
+            }
+          },
+          total: "$count"
+        }
+      }
+    ]);
+
+    res.status(200).json({ stats });
+  })
+);
 // GET USER WATCHLIST
 app.get("/api/watchlist", authMiddleware, async (req, res) => {
   const watchlist = await Movie.find({
