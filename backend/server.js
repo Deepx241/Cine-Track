@@ -2,7 +2,7 @@ require("dotenv").config();
 
 const express = require("express");
 const cors = require("cors");
-
+const errorMiddleware = require("./middleware/errorMiddleware");
 const connectDB = require("./config/db");
 
 const authRoutes = require("./routes/authRoutes");
@@ -24,27 +24,10 @@ app.use(express.json());
 // API routes
 app.use("/api/auth", authRoutes);
 app.use("/api/watchlist", watchlistRoutes);
-
+app.use(errorMiddleware);
 // Home route
 app.get("/", (req, res) => {
     res.send("Welcome to MovieFlux Backend!");
-});
-
-// CENTRALIZED ERROR HANDLER
-app.use((err, req, res, next) => {
-    console.error(err.stack || err);
-
-    if (res.headersSent) {
-        return next(err);
-    }
-
-    const statusCode = err.statusCode || 500;
-
-    return res.status(statusCode).json({
-        message: err.isOperational
-            ? err.message
-            : "Internal Server Error",
-    });
 });
 
 // Start server after database connection
