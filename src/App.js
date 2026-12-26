@@ -4,7 +4,6 @@ import MovieDetails from './pages/MovieDetails';
 import Login from './pages/login';
 import Dashboard from "./pages/Dashboard";
 import Register from "./pages/Register";
-import Signup from './pages/Signup';
 import Home from './pages/Home';
 import Watchlist from './pages/Watchlist';
 export default class App extends Component {
