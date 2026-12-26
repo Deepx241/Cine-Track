@@ -28,6 +28,7 @@ class AppError extends Error {
   constructor(message, statusCode) {
     super(message);
     this.statusCode = statusCode;
+    this.isOperational = true;
   }
 }
 
@@ -37,131 +38,111 @@ app.get("/", (req, res) => {
 });
 
 // REGISTER
-app.post("/api/auth/register", async (req, res, next) => {
-  try {
-    const { name, email, password } = req.body;
+app.post("/api/auth/register", async (req, res) => {
+  const { name, email, password } = req.body;
 
-    if (!name || !email || !password) {
-      return next(new AppError("All fields are required", 400));
-    }
-
-    if (password.length < 6) {
-      return next(
-        new AppError("Password must contain at least 6 characters", 400)
-      );
-    }
-
-    const normalizedEmail = email.trim().toLowerCase();
-
-    const existingUser = await User.findOne({
-      email: normalizedEmail,
-    });
-
-    if (existingUser) {
-      return next(new AppError("Email already registered", 409));
-    }
-
-    const hashedPassword = await bcrypt.hash(password, 10);
-
-    const user = await User.create({
-      name: name.trim(),
-      email: normalizedEmail,
-      password: hashedPassword,
-    });
-
-    return res.status(201).json({
-      message: "Registration successful",
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-      },
-    });
-
-  } catch (error) {
-    if (error.code === 11000) {
-      return next(new AppError("Email already registered", 409));
-    }
-
-    next(error);
+  if (!name || !email || !password) {
+    throw new AppError("All fields are required", 400);
   }
+
+  if (password.length < 6) {
+    throw new AppError(
+      "Password must contain at least 6 characters",
+      400
+    );
+  }
+
+  const normalizedEmail = email.trim().toLowerCase();
+
+  const existingUser = await User.findOne({
+    email: normalizedEmail,
+  });
+
+  if (existingUser) {
+    throw new AppError("Email already registered", 409);
+  }
+
+  const hashedPassword = await bcrypt.hash(password, 10);
+
+  const user = await User.create({
+    name: name.trim(),
+    email: normalizedEmail,
+    password: hashedPassword,
+  });
+
+  return res.status(201).json({
+    message: "Registration successful",
+    user: {
+      id: user._id,
+      name: user.name,
+      email: user.email,
+    },
+  });
 });
 
 // LOGIN
-app.post("/api/auth/login", async (req, res, next) => {
-  try {
-    const { email, password } = req.body;
+app.post("/api/auth/login", async (req, res) => {
+  const { email, password } = req.body;
 
-    if (!email || !password) {
-      return next(
-        new AppError("Email and password are required", 400)
-      );
-    }
-
-    const user = await User.findOne({
-      email: email.trim().toLowerCase(),
-    });
-
-    if (!user) {
-      return next(new AppError("Invalid email or password", 401));
-    }
-
-    const isPasswordCorrect = await bcrypt.compare(
-      password,
-      user.password
-    );
-
-    if (!isPasswordCorrect) {
-      return next(new AppError("Invalid email or password", 401));
-    }
-
-    const token = jwt.sign(
-      { userId: user._id.toString() },
-      process.env.JWT_SECRET,
-      { expiresIn: "1h" }
-    );
-
-    return res.status(200).json({
-      message: "Login successful",
-      token,
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-      },
-    });
-
-  } catch (error) {
-    next(error);
+  if (!email || !password) {
+    throw new AppError("Email and password are required", 400);
   }
+
+  const user = await User.findOne({
+    email: email.trim().toLowerCase(),
+  });
+
+  if (!user) {
+    throw new AppError("Invalid email or password", 401);
+  }
+
+  const isPasswordCorrect = await bcrypt.compare(
+    password,
+    user.password
+  );
+
+  if (!isPasswordCorrect) {
+    throw new AppError("Invalid email or password", 401);
+  }
+
+  const token = jwt.sign(
+    { userId: user._id.toString() },
+    process.env.JWT_SECRET,
+    { expiresIn: "1h" }
+  );
+
+  return res.status(200).json({
+    message: "Login successful",
+    token,
+    user: {
+      id: user._id,
+      name: user.name,
+      email: user.email,
+    },
+  });
 });
 
 // GET USER WATCHLIST
-app.get("/api/watchlist", authMiddleware, async (req, res, next) => {
-  try {
-    const watchlist = await Movie.find({
-      userId: req.user.userId,
-    });
+app.get("/api/watchlist", authMiddleware, async (req, res) => {
+  const watchlist = await Movie.find({
+    userId: req.user.userId,
+  });
 
-    return res.status(200).json({ watchlist });
-
-  } catch (error) {
-    next(error);
-  }
+  return res.status(200).json({ watchlist });
 });
 
 // ADD MOVIE
-app.post("/api/watchlist", authMiddleware, async (req, res, next) => {
+app.post("/api/watchlist", authMiddleware, async (req, res) => {
+  const { imdbID, Title, Year, Type, Poster } = req.body;
+
+  if (!imdbID || !Title) {
+    throw new AppError("Movie ID and title are required", 400);
+  }
+
+  let movie;
+
   try {
-    const { imdbID, Title, Year, Type, Poster } = req.body;
-
-    if (!imdbID || !Title) {
-      return next(
-        new AppError("Movie ID and title are required", 400)
-      );
-    }
-
-    const movie = await Movie.create({
+    movie = await Movie.create({
       userId: req.user.userId,
       imdbID,
       Title,
@@ -169,87 +150,75 @@ app.post("/api/watchlist", authMiddleware, async (req, res, next) => {
       Type,
       Poster,
     });
-
-    const watchlist = await Movie.find({
-      userId: req.user.userId,
-    });
-
-    return res.status(201).json({
-      message: "Movie added successfully",
-      movie,
-      watchlist,
-    });
-
   } catch (error) {
     if (error.code === 11000) {
-      return next(
-        new AppError("Movie already exists in your watchlist", 409)
+      throw new AppError(
+        "Movie already exists in your watchlist",
+        409
       );
     }
 
-    next(error);
+    throw error;
   }
+
+  const watchlist = await Movie.find({
+    userId: req.user.userId,
+  });
+
+  return res.status(201).json({
+    message: "Movie added successfully",
+    movie,
+    watchlist,
+  });
 });
 
 // UPDATE WATCHED STATUS
-app.patch("/api/watchlist/:id", authMiddleware, async (req, res, next) => {
-  try {
-    const { watched } = req.body;
+app.patch("/api/watchlist/:id", authMiddleware, async (req, res) => {
+  const { watched } = req.body;
 
-    if (typeof watched !== "boolean") {
-      return next(
-        new AppError("Watched must be true or false", 400)
-      );
-    }
-
-    const movie = await Movie.findOneAndUpdate(
-      {
-        imdbID: req.params.id,
-        userId: req.user.userId,
-      },
-      { watched },
-      { new: true, runValidators: true }
-    );
-
-    if (!movie) {
-      return next(new AppError("Movie not found", 404));
-    }
-
-    const watchlist = await Movie.find({
-      userId: req.user.userId,
-    });
-
-    return res.status(200).json({ watchlist });
-
-  } catch (error) {
-    next(error);
+  if (typeof watched !== "boolean") {
+    throw new AppError("Watched must be true or false", 400);
   }
+
+  const movie = await Movie.findOneAndUpdate(
+    {
+      imdbID: req.params.id,
+      userId: req.user.userId,
+    },
+    { watched },
+    { new: true, runValidators: true }
+  );
+
+  if (!movie) {
+    throw new AppError("Movie not found", 404);
+  }
+
+  const watchlist = await Movie.find({
+    userId: req.user.userId,
+  });
+
+  return res.status(200).json({ watchlist });
 });
 
 // DELETE MOVIE
-app.delete("/api/watchlist/:id", authMiddleware, async (req, res, next) => {
-  try {
-    const movie = await Movie.findOneAndDelete({
-      imdbID: req.params.id,
-      userId: req.user.userId,
-    });
+app.delete("/api/watchlist/:id", authMiddleware, async (req, res) => {
+  const movie = await Movie.findOneAndDelete({
+    imdbID: req.params.id,
+    userId: req.user.userId,
+  });
 
-    if (!movie) {
-      return next(new AppError("Movie not found", 404));
-    }
-
-    const watchlist = await Movie.find({
-      userId: req.user.userId,
-    });
-
-    return res.status(200).json({
-      message: "Movie removed",
-      watchlist,
-    });
-
-  } catch (error) {
-    next(error);
+  if (!movie) {
+    throw new AppError("Movie not found", 404);
   }
+
+  const watchlist = await Movie.find({
+    userId: req.user.userId,
+  });
+
+  return res.status(200).json({
+    message: "Movie removed",
+    watchlist,
+  });
 });
 
 // CENTRALIZED ERROR HANDLER
@@ -259,7 +228,9 @@ app.use((err, req, res, next) => {
   const statusCode = err.statusCode || 500;
 
   return res.status(statusCode).json({
-    message: err.message || "Internal Server Error",
+    message: err.isOperational
+      ? err.message
+      : "Internal Server Error",
   });
 });
 
