@@ -6,8 +6,7 @@ Search for movies, explore detailed movie information, manage your personal watc
 
 ## 🚀 Live Demo
 
-- **Frontend:** [Open CineTrack](YOUR_VERCEL_URL)
-- **Backend API:** https://movieflux-backend.onrender.com
+https://movieflux-rejdzlny4-deep-kevadiyas-projects.vercel.app/Login
 
 ## ✨ Features
 
